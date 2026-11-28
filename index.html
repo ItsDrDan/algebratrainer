@@ -1015,10 +1015,10 @@ function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').valu
   if(c.logIn!=null&&r.sf!==c.logIn)sfNote=' <br><small>Log rule: <b>'+c.logIn+'</b> decimal place'+(c.logIn===1?'':'s')+' in the p-value means <b>'+c.logIn+'</b> sig fig'+(c.logIn===1?'':'s')+' here: <b>'+c.ansTxt+'</b>. You gave '+r.sf+'.</small>';
   if(c.sfExp&&!c.list){if(r.sf===c.sfExp){xp+=5;P_.sig++;sfNote=' Right sig figs, too ('+c.sfExp+')! 🎯'}else sfNote=' <br><small>Sig figs: the fewest in your data is <b>'+c.sfExp+'</b>, so report <b>'+c.ansTxt+'</b>. You gave '+r.sf+'.</small>'}
   if(c.tries===1&&!c.watched){P_.plug++;if(c.anyAlt==='C')P_.kelvin++;else if(c.anyAlt)P_.units++}
-  ddLog('Plug in',c.tries===1,c.tries===1?0:null);
+  if(!c.logged){c.logged=1;ddLog('Plug in',c.tries===1,c.tries===1?0:null)}
   m.className='coach good';exMood('correct');m.innerHTML='<b>✓ Correct!</b> <span class="var-t">'+disp(TG)+'</span> = '+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'. <small>+'+xp+' XP</small>'+sfNote;
   revealWork(false);addXP(xp);finishProblem(!cur.shown&&c.tries===1&&!c.watched);return}
- if(c.tries===1)ddLog('Plug in',false,1);
+ if(c.tries===1&&!c.logged){c.logged=1;ddLog('Plug in',false,1)}  /* one record per problem: its first result */
  let why='Not quite. Plug each number into the rearranged equation and check your calculator steps (put the bottom in parentheses).';
  const v=r.v;
  if(c.Ar!=null&&near(v,c.Ar,.02)&&!near(c.Ar,A,.02))why={C:'Looks like you used °C. Gas laws and these equations need <b>kelvin</b>: K = °C + 273.15.',mL:'Looks like you used mL. This equation needs <b>liters</b>: divide mL by 1000.',nm:'Looks like you used nm. Convert to <b>meters</b> first: 1 nm = 10⁻⁹ m.',J:'Watch the units: ΔS is in J, but ΔH is in kJ. Convert J → kJ (÷ 1000) first.',gmol:'Use molar mass in <b>kg/mol</b> here (R = 8.314 J/(mol·K) uses kg): divide g/mol by 1000.'}[c.anyAlt];
@@ -1035,7 +1035,7 @@ function revealWork(giveUp){const c=cur.plug;if(!c)return;const m=$('plugMsg');m
  const conv=c.convs.length?'<div class="note-small">Convert first: '+c.convs.join('; ')+'</div>':'';
  const w=conv+'<div class="work"><span class="var-t">'+disp(TG)+'</span> = '+c.work+' = <b>'+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'</b></div><div class="note-small" style="margin-top:6px">On a TI-36X Pro:</div>'+c.keys;
  m.dataset.work=w;
- if(giveUp&&cur.phase==='solved'){ddLog('Plug in',false,c.tries?null:3);m.className='coach info';m.innerHTML='<b>Here is the work.</b> <small>Now try typing the rounded answer to check yourself.</small>'+w;finishProblem(false);setTimeout(()=>{$('ans').focus({preventScroll:true})},50)}
+ if(giveUp&&cur.phase==='solved'){if(!c.logged){c.logged=1;ddLog('Plug in',false,3)}m.className='coach info';m.innerHTML='<b>Here is the work.</b> <small>Now try typing the rounded answer to check yourself.</small>'+w;finishProblem(false);setTimeout(()=>{$('ans').focus({preventScroll:true})},50)}
  else m.innerHTML+=w}
 
 /* ---------- chapter chip, controls ---------- */
