@@ -46,6 +46,7 @@ sub,sup{font-size:.62em;line-height:0}
 .chapter-chip{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-size:.92rem;font-weight:650}
 .chapter-chip b{background:var(--accent);color:#fff;border-radius:99px;padding:3px 10px;font-size:.8rem}.chapter-chip a{color:var(--accent-d);font-weight:700;text-decoration:none}
 @media(max-width:640px){.intro-mascot{width:64px;height:64px}}
+.howto-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 14px}.howto-row>.howto{margin:0}
 .howto{list-style:none;margin:8px 0 14px;padding:0;display:flex;gap:8px;flex-wrap:wrap}.howto li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 14px 6px 6px;font-size:.95rem;color:#38446a}.howto i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px}
 .section{margin-top:16px}
@@ -222,6 +223,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
 .toasts{position:fixed;right:14px;bottom:14px;z-index:80;display:grid;gap:8px}.toast{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #1f2a442e;padding:10px 14px;max-width:320px;animation:tin .3s}.toast-icon{font-size:1.5rem}@keyframes tin{from{transform:translateY(12px);opacity:0}}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v1.js"></script><!-- shared number reading (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
@@ -247,7 +249,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
    <div class="chapter-chip" id="chapterChip"></div>
   </div>
  </section>
- <ol class="howto"><li><i>1</i>Pick an operation</li><li><i>2</i>Tap a piece</li><li><i>3</i>Get the <span class="var-t">gold</span> letter alone on the left</li></ol>
+ <div class="howto-row"><ol class="howto"><li><i>1</i>Pick an operation</li><li><i>2</i>Tap a piece</li><li><i>3</i>Get the <span class="var-t">gold</span> letter alone on the left</li></ol><div id="tourSlot"></div></div>
 
  <section class="pick" aria-label="Practice settings">
   <p class="pick-head">Pick a level</p>
@@ -1111,7 +1113,19 @@ $('calcBtn').onclick=()=>{$('calcDock').hidden?openCalc(true):closeCalc()};$('ca
 /* ---------- start ---------- */
 (function init(){let c=null;try{c=(new URLSearchParams(location.search).get('course')||'').toUpperCase().replace('CHEM','').trim()}catch(e){}
  try{const raw=localStorage.getItem(STORE);const all=raw?JSON.parse(raw):{};if(!['3A','1A','1B'].includes(c))c=all.last}catch(e){}
- if(!['3A','1A','1B'].includes(c))c='1A';S.course=c;loadCourse(c);renderControls();renderStatus();renderProgress();newProblem()})();
+ if(!['3A','1A','1B'].includes(c))c='1A';S.course=c;loadCourse(c);renderControls();renderStatus();renderProgress();newProblem();
+ /* first-time tour (games/brand/tour.v1.js): once per device for a new student (no saved progress in any course); 🧭 Tour replays it.
+    The only link setting is ?course=, which still gets the tour. Steps are picked when the tour starts, so only the parts on screen count. */
+ const TOUR=[
+  ['#course','Pick your class first: <b>CHEM 3A</b>, <b>1A</b>, or <b>1B</b>. It sets which equations you get.'],
+  ['.pick','Pick a level and a <b>📖 Chapter</b>. Leave <b>🧮 Plug in numbers</b> on to calculate the answer after you solve.'],
+  ['#stage','Here is your equation. Get the <b>gold letter</b> alone on the left. Ex, under it, coaches you after every move.'],
+  ['#tools','Pick an operation, like <b>÷</b>, then tap a piece of the equation. It happens to <b>both sides</b>, so every move is real algebra.'],
+  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>🧭 Show me how</b> walks you through it. <b>↶ Undo</b> takes back a move.'],
+  ['#sheetBtn','📘 <b>Equation Sheet</b>: constants, unit conversions, and how to undo each move. The 🧮 <b>Calculator</b> button next to it opens a practice calculator.'],
+  ['#stats','Your XP, streaks, and achievements. Each class saves its own progress on this device.']];
+ if(window.ddTour)ddTour.init({id:'algebratrainer',button:'#tourSlot',isNew:()=>!['3A','1A','1B'].some(k=>{const p=PALL[k];return p&&(p.xp||p.solved||p.plugTried)}),steps:()=>TOUR.filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
+})();
 
 </script>
 </body>
