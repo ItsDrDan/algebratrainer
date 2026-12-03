@@ -46,5 +46,11 @@
     "specific heat"
   ],
   "logo": "logo.png",
-  "status": "working"
+  "status": "working",
+  "provides": [
+    {
+      "what": "Equation rearranging with tiles (61 chemistry equations) and a TI-36X-style calculator",
+      "where": "index.html"
+    }
+  ]
 }
