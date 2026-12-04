@@ -290,7 +290,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
   </div>
   <div class="actions">
    <button type="button" class="btn" id="hintBtn">💡 Hint</button>
-   <button type="button" class="btn" id="showBtn">🧭 Show me how</button>
+   <button type="button" class="btn" id="showBtn">🪜 Show me how</button>
    <button type="button" class="btn" id="undoBtn">↶ Undo</button>
    <button type="button" class="btn" id="restartBtn">⟲ Start over</button>
   </div>
@@ -995,7 +995,7 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
  p.innerHTML='<h3 id="plugTitle">🧮 Now plug in the numbers</h3><div class="formula"><span class="var-t">'+disp(TG)+'</span> = '+rE(expr)+'</div>'+
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
   '<form class="answer" id="ansForm" autocomplete="off"><label for="ans"><span class="var-t">'+disp(TG)+'</span> =</label><input id="ans" inputmode="text" spellcheck="false" placeholder="your answer"><span class="unit">'+esc(tsp.u)+'</span>'+
-  '<button class="btn primary" type="submit">Check answer</button></form><div class="plug-acts"><button class="btn" type="button" id="openCalc">🧮 Calculator</button><button class="btn" type="button" id="workBtn">🧭 Show the work</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="btn primary" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div>';
+  '<button class="btn primary" type="submit">Check answer</button></form><div class="plug-acts"><button class="btn" type="button" id="openCalc">🧮 Calculator</button><button class="btn" type="button" id="workBtn">🪜 Show the work</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="btn primary" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div>';
  $('ansForm').onsubmit=e=>{e.preventDefault();checkPlug()};
  $('openCalc').onclick=()=>openCalc(true);
  $('playKeys').onclick=async()=>{cur.plug.watched=true;openCalc(false);await Calc.play(cur.plug.seq);const m=$('plugMsg');m.hidden=false;m.className='coach info';m.innerHTML='Watch the screen: that is the answer before rounding. Now round it and type it in. <small>(Watching the keys counts as help, so this one earns fewer XP.)</small>'};$('workBtn').onclick=()=>revealWork(true);
@@ -1122,7 +1122,7 @@ $('calcBtn').onclick=()=>{$('calcDock').hidden?openCalc(true):closeCalc()};$('ca
   ['.pick','Pick a level and a <b>📖 Chapter</b>. Leave <b>🧮 Plug in numbers</b> on to calculate the answer after you solve.'],
   ['#stage','Here is your equation. Get the <b>gold letter</b> alone on the left. Ex, under it, coaches you after every move.'],
   ['#tools','Pick an operation, like <b>÷</b>, then tap a piece. It happens to <b>both sides</b>, so every move is real algebra.'],
-  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>🧭 Show me how</b> walks you through it. <b>↶ Undo</b> takes back a move.']];
+  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>🪜 Show me how</b> walks you through it. <b>↶ Undo</b> takes back a move.']];
  if(window.ddTour)ddTour.init({id:'algebratrainer',button:'#tourSlot',isNew:()=>!['3A','1A','1B'].some(k=>{const p=PALL[k];return p&&(p.xp||p.solved||p.plugTried)}),steps:()=>TOUR.filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
 })();
 
