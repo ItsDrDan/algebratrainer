@@ -996,16 +996,18 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
   '<form class="answer" id="ansForm" autocomplete="off"><label for="ans"><span class="var-t">'+disp(TG)+'</span> =</label><input id="ans" inputmode="text" spellcheck="false" placeholder="your answer"><span class="unit">'+esc(tsp.u)+'</span>'+
   '<button class="btn primary" type="submit">Check answer</button></form><div class="plug-acts"><button class="btn" type="button" id="openCalc">🧮 Calculator</button><button class="btn" type="button" id="workBtn">🪜 Show the work</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="btn primary" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div>';
- $('ansForm').onsubmit=e=>{e.preventDefault();checkPlug()};
+ $('ansForm').onsubmit=e=>{e.preventDefault();checkPlug();if(window.ddView)ddView.reveal($('plugMsg'),{keep:$('plug')})};
  $('openCalc').onclick=()=>openCalc(true);
  $('playKeys').onclick=async()=>{cur.plug.watched=true;openCalc(false);await Calc.play(cur.plug.seq);const m=$('plugMsg');m.hidden=false;m.className='coach info';m.innerHTML='Watch the screen: that is the answer before rounding. Now round it and type it in. <small>(Watching the keys counts as help, so this one earns fewer XP.)</small>'};$('workBtn').onclick=()=>revealWork(true);
- setTimeout(()=>{$('ans').focus({preventScroll:true});p.scrollIntoView({block:'nearest',behavior:'smooth'})},60);return true}
+ /* show the answer box without pushing the plug-in card's top off the screen (ddView: embed.js, also inside Canvas) */
+ if(window.ddView){ddView.reveal($('ansForm'),{keep:p});setTimeout(()=>$('ans').focus({preventScroll:true}),60)}
+ else setTimeout(()=>{$('ans').focus({preventScroll:true});p.scrollIntoView({block:'nearest',behavior:'smooth'})},60);return true}
 function near(a,b,rel){return Math.abs(a-b)<=rel*Math.abs(b)}
 function plugVerdict(c,r){const A=c.A,rel=cur.q.lvl==='lg'?.02:.01;
  const exact=c.list?Math.abs(r.v-A)<=Math.max(.06*Math.abs(A),.1):(near(r.v,A,rel)||(c.dispSf&&near(r.v,roundTo(A,c.dispSf),1e-6))||(c.dpExp!=null&&Math.abs(r.v-A)<=1.01*Math.pow(10,-c.dpExp)));
  /* rounded correctly, just to fewer (or more) sig figs than expected: right value, sig-fig coaching */
  const rounded=!exact&&!c.list&&r.sf>=1&&near(r.v,roundTo(A,r.sf),1e-6);return{ok:exact||rounded,rounded}}
-function showPlugMsg(){const m=$('plugMsg');m.hidden=false;setTimeout(()=>m.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}
+function showPlugMsg(){const m=$('plugMsg');m.hidden=false;if(!window.ddView)setTimeout(()=>m.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}
 function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').value),m=$('plugMsg');showPlugMsg();
  if(!r){m.className='coach warn';m.innerHTML=CP.decimalComma($('ans').value)?'Use a period for decimals: type <b>2.5</b>, not <b>2,5</b>.':'Type a number, like <b>2.45</b> or <b>3.4E-5</b>.';return}
  if(cur.phase!=='solved'){const v=plugVerdict(c,r);m.className='coach '+(v.ok?'good':'bad');exMood(v.ok?'correct':'oops');
@@ -1089,8 +1091,9 @@ $('swapBtn').onclick=swap;
 $('undoBtn').onclick=()=>{if(hist.length&&cur.phase==='solve'){const h=hist.pop();st=h.st;cur.dist=h.dist;cur.moves=Math.max(0,cur.moves-1);sel=null;armed=null;$('last').innerHTML='Undid a step';draw();setCoach('','Back one step. What is attached to <span class="var-t">'+disp(TG)+'</span>?')}};
 $('restartBtn').onclick=()=>{if(cur.phase!=='solve')return;st=cur.st0;hist=[];cur.moves=0;sel=null;armed=null;const s=trySolve(st,TG);cur.dist=s?s.p.length:9;$('last').innerHTML='&nbsp;';draw();setCoach('','Fresh start. What is attached to <span class="var-t">'+disp(TG)+'</span>?')};
 $('hintBtn').onclick=hint;$('showBtn').onclick=showMe;
-$('skipBtn').onclick=()=>{if(cur.phase==='solve'&&cur.moves>0){P_.streak=0;save();renderStatus()}newProblem()};
-$('nextBtn').onclick=newProblem;
+$('skipBtn').onclick=()=>{if(cur.phase==='solve'&&cur.moves>0){P_.streak=0;save();renderStatus()}newProblem();if(window.ddView)ddView.toQuestion($('game'))};
+/* Next: the new equation goes to the top of the screen (the plug-in card below it closes, so the page gets much shorter) */
+$('nextBtn').onclick=()=>{newProblem();if(window.ddView)ddView.toQuestion($('game'))};
 $('course').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.course!==S.course)setCourse(b.dataset.course)});
 $('chapter').onchange=e=>{S.chap=e.target.value;renderControls();newProblem()};
 $('plugOn').onchange=e=>{S.plug=e.target.checked};
