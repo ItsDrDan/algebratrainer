@@ -151,7 +151,7 @@ select{border:1px solid var(--line2);border-radius:11px;padding:8px 10px;backgro
 .answer input{width:min(240px,60vw);border:2px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:1.1rem;min-height:50px}.answer input:focus{border-color:var(--accent);outline:none}
 .unit{font-weight:700;color:var(--muted)}
 .note-small{font-size:.86rem;color:var(--muted)}
-.work{font-family:var(--serif);font-size:1.15rem;margin-top:6px;display:flex;align-items:center;gap:.3em;flex-wrap:wrap}
+.work{font-family:var(--serif);font-size:1.15rem;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:.3em;flex-wrap:wrap}
 
 kbd{display:inline-block;min-width:1.7em;text-align:center;font:700 .82em/1.2 var(--font);background:#fff;border:1px solid #c5cbe0;border-bottom-width:3px;border-radius:7px;padding:2px 6px;margin:1px 1px;color:#2b3557;white-space:nowrap}
 kbd .fkey{vertical-align:middle;margin:-3px 0}
@@ -225,6 +225,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
 </style>
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v1.js"></script><!-- shared number reading (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style italic variables (display only) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
@@ -729,7 +730,14 @@ const VT={USaNyE1y6gE:'What Is Density? (density is a formula)',Uk5EulrSWeI:'Mol
 const GENERAL_VIDS=[['6GcGBVTu3c8',1997,'Kahoot review: rearranging gas laws step by step'],['ewjg7JtM_cA',0,'Order of Operations and Rounding'],['UCQq22qA-vo',0,'Scientific Notation'],['SsLd_YRnLtw',0,'Rounding Significant Figures'],['s7Dr7FSQ4R8',0,'How to Convert Units in Chem!'],['AAOXGkcrUMg',0,'Logarithms and Antilogs']];
 
 /* ---------- display ---------- */
-function disp(n){if(DN[n])return DN[n];let m;
+/*MATHFMT-START*/
+/* OpenStax-style variables (shared games/brand/mathfmt.v1.js, display only: the engine and grading use the plain names).
+   The letter of a variable is italic, its subscript label stays upright (m<sub>metal</sub>, t<sub>½</sub>, E°); Δ, the p of pK and
+   the bracket around a concentration ([H₃O⁺], a formula) stay upright; pH, pOH and word names (% yield, rate) stay upright. */
+function disp(n){const h=dispRaw(n);if(!window.ddMath||n[0]==='['||/^(pH|pOH|rate)$/.test(n)||/[ %]/.test(h))return h;
+ const m=h.match(/^(Δ|p(?=[A-Z]))?([^<°]+)([\s\S]*)$/);return m?(m[1]||'')+ddMath.v(m[2])+m[3]:h}
+/*MATHFMT-END*/
+function dispRaw(n){if(DN[n])return DN[n];let m;
  if(n[0]==='['){m=n.match(/^\[(.+?)\](?:_(.+))?$/);return'['+m[1].replace(/(\d+)/g,'<sub>$1</sub>').replace(/([+-])$/,(x,c)=>'<sup>'+(c==='-'?'−':'+')+'</sup>')+']'+(m[2]?'<sub>'+m[2]+'</sub>':'')}
  m=n.match(/^(.+?)(?:_(.+))?$/);return m[1]+(m[2]?'<sub>'+m[2]+'</sub>':'')}
 const plain=h=>String(h).replace(/<span class="pr">/g,'(').replace(/<svg class="rs"[\s\S]*?<\/svg>/g,'√').replace(/<sup>(.*?)<\/sup>/g,'^$1').replace(/<[^>]+>/g,'').replace(/&thinsp;/g,'');
