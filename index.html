@@ -231,6 +231,12 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
+<style>/* button standard (2026-12-08): Hint + Show answer side by side, Undo + Start over quiet; one filled button at a time; tiles at least 44 px */
+#game .actions{grid-template-columns:1fr 1fr 1fr 1fr}#game .actions[hidden]{display:none}@media(max-width:640px){#game .actions{grid-template-columns:1fr 1fr}}
+#plugCheck[hidden]{display:none}.answer .dd-btn-quiet{min-height:54px}.plug-acts>*{min-height:48px}
+.chip{min-height:44px}.gt-right #skipBtn{flex:none}
+</style>
 </head>
 <body>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -253,7 +259,8 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
    <div class="chapter-chip" id="chapterChip"></div>
   </div>
  </section>
- <div class="howto-row"><ol class="howto"><li><i>1</i>Pick an operation</li><li><i>2</i>Tap a piece</li><li><i>3</i>Get the <span class="var-t">gold</span> letter alone on the left</li></ol><div id="tourSlot"></div></div>
+ <ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Pick an operation</span></li><li><i>2</i><span>Tap a piece</span></li><li><i>3</i><span><span class="var-t">Gold</span> letter alone on the <b>left</b></span></li></ol>
+ <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>Pick an operation, like <b>÷</b>, then tap a piece of the equation. It happens to <b>both sides</b>, so every move is real algebra.</li><li>Your goal: get the <span class="var-t">gold</span> letter alone on the <b>left</b> side. If it ends up alone on the right, tap <b>⇄ swap sides</b>.</li><li><b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> walks you through the moves, but that equation earns no XP. <b>↶ Undo</b> takes back a move.</li><li>Leave <b>🧮 Plug in numbers</b> on to calculate the answer after you solve. Type powers of ten as <b>3.45E-4</b> or <b>3.45*10^-4</b>.</li><li><b>Skip ↻</b> gives you a different equation. Constants and conversions are on the 📘 <b>Equation Sheet</b>.</li></ul></details></div>
 
  <section class="pick" aria-label="Practice settings">
   <p class="pick-head">Pick a level</p>
@@ -267,7 +274,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
  <main class="panel" id="game">
   <div class="game-top">
    <div class="gt-left"><span class="eq-tag" id="eqTag"></span><p class="goal" id="goal"></p></div>
-   <div class="gt-right"><span class="meter" id="meter"></span><button type="button" class="btn" id="skipBtn">New equation →</button></div>
+   <div class="gt-right"><span class="meter" id="meter"></span><button type="button" class="dd-btn-quiet" id="skipBtn">Skip ↻</button></div>
   </div>
   <div class="stage" id="stage" aria-label="Equation"><div class="side" id="L"></div><div class="eqsign" aria-hidden="true">=</div><div class="side" id="R"></div></div>
   <div class="last" id="last" aria-live="polite"></div>
@@ -293,13 +300,13 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
    </div>
   </div>
   <div class="actions">
-   <button type="button" class="btn" id="hintBtn">💡 Hint</button>
-   <button type="button" class="btn" id="showBtn">🪜 Show me how</button>
-   <button type="button" class="btn" id="undoBtn">↶ Undo</button>
-   <button type="button" class="btn" id="restartBtn">⟲ Start over</button>
+   <button type="button" class="dd-btn-soft dd-hint" id="hintBtn">💡 Hint</button>
+   <button type="button" class="dd-btn-soft dd-show" id="showBtn">👀 Show answer</button>
+   <button type="button" class="dd-btn-quiet" id="undoBtn">↶ Undo</button>
+   <button type="button" class="dd-btn-quiet" id="restartBtn">⟲ Start over</button>
   </div>
  <section class="plug" id="plug" hidden aria-labelledby="plugTitle"></section>
-  <button type="button" class="btn primary next" id="nextBtn" hidden>Next equation →</button>
+  <button type="button" class="btn primary next dd-btn" id="nextBtn" hidden>Next equation →</button>
   <p class="note-small" style="margin:14px 0 0">Scientific notation: type <b>3.45E-4</b> or <b>3.45*10^-4</b>. Constants and conversions are on the 📘 Equation Sheet.</p>
  </main>
 
@@ -871,7 +878,7 @@ function draw(hi){REG=[];const L=rTop(st.L),R=rTop(st.R);PCS=REG.slice();$('L').
  if(sel!=null){const el=document.querySelector('[data-p="'+sel+'"]');el&&el.classList.add('sel')}
  const onRight=cur.phase==='solve'&&isoAny(st,TG)&&!solved(st,TG);$('swapBtn').classList.toggle('pulse',onRight);
  if(onRight&&!walk)setCoach('info','<b>'+disp(TG)+' is alone, but on the right.</b> Tap ⇄ to swap the sides.');
- const locked=cur.phase!=='solve'||!!walk;document.querySelectorAll('#tools button,#undoBtn,#hintBtn,#restartBtn,#showBtn').forEach(b=>b.disabled=locked);
+ const locked=cur.phase!=='solve'||!!walk;$('game').querySelector('.actions').hidden=cur.phase!=='solve';document.querySelectorAll('#tools button,#undoBtn,#hintBtn,#restartBtn,#showBtn').forEach(b=>b.disabled=locked);
  if(walk)$('showBtn').disabled=true;
  if(hi!=null){const el=document.querySelector('[data-p="'+hi+'"]');el&&el.classList.add('hint')}}
 function coachAfter(){const s=trySolve(st,TG);const d=s?s.p.length:99,d0=cur.dist;cur.dist=d;
@@ -966,7 +973,7 @@ function onSolved(){cur.phase='solved';armed=null;sel=null;$('stage').classList.
  setCoach(cur.shown?'info':'good',msg+eqh);addXP(xp);
  if(S.plug){const ok=buildPlug();if(ok)return}
  finishProblem(!cur.shown)}
-function finishProblem(clean){cur.phase='done';if(clean){P_.streak++;P_.best=Math.max(P_.best,P_.streak)}else P_.streak=0;save();renderStatus();checkAch();
+function finishProblem(clean){cur.phase='done';{const pc=$('plugCheck'),wb=$('workBtn');if(pc){if($('plugMsg').classList.contains('good'))pc.hidden=true;else pc.className='dd-btn-quiet'}if(wb)wb.hidden=true}if(clean){P_.streak++;P_.best=Math.max(P_.best,P_.streak)}else P_.streak=0;save();renderStatus();checkAch();
  $('nextBtn').hidden=false;draw();$('nextBtn').focus({preventScroll:true})}
 
 /* ---------- plug in the numbers ---------- */
@@ -1006,7 +1013,7 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
  p.innerHTML='<h3 id="plugTitle">🧮 Now plug in the numbers</h3><div class="formula"><span class="var-t">'+disp(TG)+'</span> = '+rE(expr)+'</div>'+
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
   '<form class="answer" id="ansForm" autocomplete="off"><label for="ans"><span class="var-t">'+disp(TG)+'</span> =</label><input id="ans" inputmode="text" spellcheck="false" placeholder="your answer"><span class="unit">'+esc(tsp.u)+'</span>'+
-  '<button class="btn primary" type="submit">Check answer</button></form><div class="plug-acts"><button class="btn" type="button" id="openCalc">🧮 Calculator</button><button class="btn" type="button" id="workBtn">🪜 Show the work</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="btn primary" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div>';
+  '<button class="btn primary dd-btn" type="submit" id="plugCheck">Check answer</button></form><div class="plug-acts"><button class="dd-btn-quiet" type="button" id="openCalc">🧮 Calculator</button><button class="dd-btn-soft dd-show" type="button" id="workBtn">👀 Show answer</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="dd-btn-quiet" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div>';
  $('ansForm').onsubmit=e=>{e.preventDefault();checkPlug();if(window.ddView)ddView.reveal($('plugMsg'),{keep:$('plug')})};
  $('openCalc').onclick=()=>openCalc(true);
  $('playKeys').onclick=async()=>{cur.plug.watched=true;openCalc(false);await Calc.play(cur.plug.seq);const m=$('plugMsg');m.hidden=false;m.className='coach info';m.innerHTML='Watch the screen: that is the answer before rounding. Now round it and type it in. <small>(Watching the keys counts as help, so this one earns fewer XP.)</small>'};$('workBtn').onclick=()=>revealWork(true);
@@ -1136,7 +1143,9 @@ $('calcBtn').onclick=()=>{$('calcDock').hidden?openCalc(true):closeCalc()};$('ca
   ['.pick','Pick a level and a <b>📖 Chapter</b>. Leave <b>🧮 Plug in numbers</b> on to calculate the answer after you solve.'],
   ['#stage','Here is your equation. Get the <b>gold letter</b> alone on the left. Ex, under it, coaches you after every move.'],
   ['#tools','Pick an operation, like <b>÷</b>, then tap a piece. It happens to <b>both sides</b>, so every move is real algebra.'],
-  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>🪜 Show me how</b> walks you through it. <b>↶ Undo</b> takes back a move.']];
+  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> walks you through it. <b>↶ Undo</b> takes back a move. When you finish, <b>Next equation →</b> shows up under Ex.'],
+  ['#skipBtn','Want a different equation? Tap <b>Skip ↻</b>.'],
+  ['.dd-tips','<b>More tips</b> has the rest of the how-to: swapping sides, XP, and typing powers of ten.']];
  if(window.ddTour)ddTour.init({id:'algebratrainer',button:'#tourSlot',isNew:()=>!['3A','1A','1B'].some(k=>{const p=PALL[k];return p&&(p.xp||p.solved||p.plugTried)}),steps:()=>TOUR.filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
 })();
 
