@@ -222,6 +222,8 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
 .sheet-table{width:100%;border-collapse:collapse;font-size:.98rem}.sheet-table td,.sheet-table th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.sheet-table th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .sheet-eq{font-family:var(--serif);font-size:1.12rem}.sheet-ch{margin:14px 0 4px;font-size:.95rem;color:var(--accent-d)}
 .toasts{position:fixed;right:14px;bottom:14px;z-index:80;display:grid;gap:8px}.toast{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #1f2a442e;padding:10px 14px;max-width:320px;animation:tin .3s}.toast-icon{font-size:1.5rem}@keyframes tin{from{transform:translateY(12px);opacity:0}}
+/* 320px phones (iPhone SE): keep the page from scrolling sideways */
+@media(max-width:380px){.tb{gap:5px;padding:0 6px}#course button{padding:6px 8px}.tb-btn{padding:7px 8px}.tb-streak{padding:6px 5px}}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v1.js"></script><!-- shared number reading (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
