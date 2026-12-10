@@ -231,6 +231,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- shared "How we solve it in class" cards (never edited; a change is a new version) -->
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <style>/* button standard (2026-12-08): Hint + Show answer side by side, Undo + Start over quiet; one filled button at a time; tiles at least 44 px */
 #game .actions{grid-template-columns:1fr 1fr 1fr 1fr}#game .actions[hidden]{display:none}@media(max-width:640px){#game .actions{grid-template-columns:1fr 1fr}}
@@ -279,6 +280,7 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
   <div class="stage" id="stage" aria-label="Equation"><div class="side" id="L"></div><div class="eqsign" aria-hidden="true">=</div><div class="side" id="R"></div></div>
   <div class="last" id="last" aria-live="polite"></div>
   <div class="coach-row"><img class="ex-mood" id="exMood" src="assets/mascot/ex-idle.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="coach" aria-live="polite"></div></div>
+  <div id="solveMethod"></div>
   <div class="opbox">
    <p class="op-label">Do the same thing to <b>both sides</b></p>
    <div class="tools" id="tools" role="group" aria-label="Operations">
@@ -853,7 +855,7 @@ function pick(){const combos=[];for(const q of pool()){let[a,b]=q.f.split('=').m
  const fresh=c.filter(([q])=>!recent.slice(-2).some(r=>r.startsWith(q.id)));if(fresh.length)c=fresh;
  const[q,g]=c[Math.random()*c.length|0];recent.push(q.id+g);if(recent.length>Math.min(6,combos.length-1))recent.shift();
  let[a,b]=q.f.split('=').map(parse);if(Math.random()<.5)[a,b]=[b,a];return{q,tg:g,st0:{L:a,R:b}}}
-function newProblem(){walk=null;const p=pick();if(!p){cur={};$('goal').textContent='No equations here yet. Try another level or chapter.';$('L').innerHTML=$('R').innerHTML='';return}
+function newProblem(){walk=null;$('solveMethod').innerHTML='';const p=pick();if(!p){cur={};$('goal').textContent='No equations here yet. Try another level or chapter.';$('L').innerHTML=$('R').innerHTML='';return}
  cur={...p,moves:0,hinted:false,shown:false,hintStep:0,phase:'solve'};TG=cur.tg;st=cur.st0;hist=[];armed=null;sel=null;SOLVE_OPS=opsOf(cur.q);
  const s=trySolve(st,TG);cur.par=s?s.p.length+(isT(s.st.R,TG)?1:0):4;cur.dist=s?s.p.length:9;
  $('plug').hidden=true;$('plug').innerHTML='';$('nextBtn').hidden=true;$('stage').classList.remove('win');
@@ -963,6 +965,11 @@ function tiKeys(expr,vals){KV=vals;let h='<div class="keys">'+kE(expr)+' '+kb('e
  return h+tips.map(s=>'<div class="ti-tip">'+s+'</div>').join('')}
 
 /* ---------- solved ---------- */
+/* "How we solve it in class" cards (shared games/brand/methods.v1.js): the rearranging card once the equation is solved (or shown),
+   and the plug-in card with the worked numbers. Ch 1 equations get their own card (density, kelvin, °F/°C); every other equation gets the general one.
+   Each card sits under Ex's coach row (#solveMethod, #plugMethod), so it gets the full width on a phone. */
+const PLUG_METHOD={density:'meas.density',kelvin:'meas.kelvin',f2c:'meas.tempF',c2f:'meas.tempF'};
+const methodCard=id=>window.ddMethod?ddMethod.html(id):'';
 function onSolved(){cur.phase='solved';armed=null;sel=null;$('stage').classList.add('win');draw();
  const q=cur.q;let xp=0;
  if(!cur.shown){xp=10+(cur.moves<=cur.par?5:0)+(cur.hinted?0:5);P_.solved++;if(cur.moves<=cur.par)P_.par++;if(!cur.hinted)P_.solo++;P_.eqs[q.id]=1;if(q.lvl==='lg')P_.logs++}
@@ -970,7 +977,7 @@ function onSolved(){cur.phase='solved';armed=null;sel=null;$('stage').classList.
  const eqh='<div class="eqline">'+rE(st.L)+' = '+rE(st.R)+'</div>';
  const msg=cur.shown?'<b>Here is the rearranged equation.</b> Study the steps, then try the next one on your own.':
   '<b>✓ Solved!</b> '+(cur.moves<=cur.par?'You matched the fewest moves ('+cur.par+').':'In '+cur.moves+' moves (fewest is '+cur.par+').')+' <small>+'+xp+' XP</small>';
- setCoach(cur.shown?'info':'good',msg+eqh);addXP(xp);
+ setCoach(cur.shown?'info':'good',msg+eqh);$('solveMethod').innerHTML=methodCard('meas.rearrange');addXP(xp);
  if(S.plug){const ok=buildPlug();if(ok)return}
  finishProblem(!cur.shown)}
 function finishProblem(clean){cur.phase='done';{const pc=$('plugCheck'),wb=$('workBtn');if(pc){if($('plugMsg').classList.contains('good'))pc.hidden=true;else pc.className='dd-btn-quiet'}if(wb)wb.hidden=true}if(clean){P_.streak++;P_.best=Math.max(P_.best,P_.streak)}else P_.streak=0;save();renderStatus();checkAch();
@@ -1015,7 +1022,7 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
  p.innerHTML='<h3 id="plugTitle">🧮 Now plug in the numbers</h3><div class="formula"><span class="var-t">'+disp(TG)+'</span> = '+rE(expr)+'</div>'+
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
   '<form class="answer" id="ansForm" autocomplete="off"><label for="ans"><span class="var-t">'+disp(TG)+'</span> =</label><input id="ans" inputmode="text" spellcheck="false" placeholder="your answer"><span class="unit">'+esc(tsp.u)+'</span>'+
-  '<button class="btn primary dd-btn" type="submit" id="plugCheck">Check answer</button></form><div class="plug-acts"><button class="dd-btn-quiet" type="button" id="openCalc">🧮 Calculator</button><button class="dd-btn-soft dd-show" type="button" id="workBtn">👀 Show answer</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="dd-btn-quiet" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div>';
+  '<button class="btn primary dd-btn" type="submit" id="plugCheck">Check answer</button></form><div class="plug-acts"><button class="dd-btn-quiet" type="button" id="openCalc">🧮 Calculator</button><button class="dd-btn-soft dd-show" type="button" id="workBtn">👀 Show answer</button></div><details class="ti" id="tiBox"><summary>🧮 TI-36X Pro keystrokes</summary>'+cur.plug.keys+'<div class="tools2"><button class="dd-btn-quiet" type="button" id="playKeys">▶ Show me on the calculator</button></div></details><div class="coach-row"><img class="ex-mood" src="assets/mascot/ex-thinking.webp" width="64" height="64" alt="" aria-hidden="true"><div class="coach" id="plugMsg" aria-live="polite" hidden></div></div><div id="plugMethod"></div>';
  $('ansForm').onsubmit=e=>{e.preventDefault();checkPlug();if(window.ddView)ddView.reveal($('plugMsg'),{keep:$('plug')})};
  $('openCalc').onclick=()=>openCalc(true);
  $('playKeys').onclick=async()=>{cur.plug.watched=true;openCalc(false);await Calc.play(cur.plug.seq);const m=$('plugMsg');m.hidden=false;m.className='coach info';m.innerHTML='Watch the screen: that is the answer before rounding. Now round it and type it in. <small>(Watching the keys counts as help, so this one earns fewer XP.)</small>'};$('workBtn').onclick=()=>revealWork(true);
@@ -1058,6 +1065,7 @@ function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').valu
 function revealWork(giveUp){const c=cur.plug;if(!c)return;const m=$('plugMsg');m.hidden=false;
  const conv=c.convs.length?'<div class="note-small">Convert first: '+c.convs.join('; ')+'</div>':'';
  const w=conv+'<div class="work"><span class="var-t">'+disp(TG)+'</span> = '+c.work+' = <b>'+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'</b></div>'+(c.classWay?'<div class="note-small" style="margin-top:6px">Class way: use the density as a <b>conversion factor</b>: '+c.classWay+'</div>':'')+'<div class="note-small" style="margin-top:6px">On a TI-36X Pro:</div>'+c.keys;
+ $('plugMethod').innerHTML=methodCard(PLUG_METHOD[cur.q.id]||'meas.plugin');
  m.dataset.work=w;
  if(giveUp&&cur.phase==='solved'){if(!c.logged){c.logged=1;ddLog('Plug in',false,3)}m.className='coach info';m.innerHTML='<b>Here is the work.</b> <small>Now try typing the rounded answer to check yourself.</small>'+w;finishProblem(false);setTimeout(()=>{$('ans').focus({preventScroll:true})},50)}
  else m.innerHTML+=w}
@@ -1145,7 +1153,7 @@ $('calcBtn').onclick=()=>{$('calcDock').hidden?openCalc(true):closeCalc()};$('ca
   ['.pick','Pick a level and a <b>📖 Chapter</b>. Leave <b>🧮 Plug in numbers</b> on to calculate the answer after you solve.'],
   ['#stage','Here is your equation. Get the <b>gold letter</b> alone on the left. Ex, under it, coaches you after every move.'],
   ['#tools','Pick an operation, like <b>÷</b>, then tap a piece. It happens to <b>both sides</b>, so every move is real algebra.'],
-  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> walks you through it. <b>↶ Undo</b> takes back a move. When you finish, <b>Next equation →</b> shows up under Ex.'],
+  ['#game .actions','Stuck? <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> walks you through it. <b>↶ Undo</b> takes back a move. When you finish, <b>📋 How we solve it in class</b> under Ex lists the steps the way Dr. Dan does them in class, and <b>Next equation →</b> shows up below.'],
   ['#skipBtn','Want a different equation? Tap <b>Skip ↻</b>.'],
   ['.dd-tips','<b>More tips</b> has the rest of the how-to: swapping sides, XP, and typing powers of ten.']];
  if(window.ddTour)ddTour.init({id:'algebratrainer',button:'#tourSlot',isNew:()=>!['3A','1A','1B'].some(k=>{const p=PALL[k];return p&&(p.xp||p.solved||p.plugTried)}),steps:()=>TOUR.filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
