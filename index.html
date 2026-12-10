@@ -455,7 +455,7 @@ const EQ=[
   gen:()=>{const m1=R(10,120),f1=R(.05,.95);return{m_1:m1,m_2:m1+[1,2][Math.random()*2|0]+R(-.01,.01),f_1:f1,f_2:1-f1}},v:{M_avg:['amu',1,200,'dp2'],f_1:['',0,1,'dp4'],m_1:['amu',1,200,'dp3'],f_2:['',0,1,'dp4'],m_2:['amu',1,200,'dp3']}},
  {id:'gibbs',name:'Gibbs free energy',f:'ΔG = ΔH - T*ΔS',ch:{'1B':16},lvl:'mx',dep:'ΔG',v:{ΔG:['kJ/mol',-500,500,3],ΔH:['kJ/mol',-300,300,3],T:['K',250,1200,3],ΔS:['kJ/(mol·K)',-.3,.3,3]},neg:['ΔG','ΔH','ΔS'],alt:{ΔS:'J',T:'C'},ok:v=>Math.abs(v.ΔS)>.02&&Math.abs(v.ΔH)>10&&Math.abs(v.ΔG)>2},
  {id:'dilw',name:'Dilution with added water',f:'M_1*V_1 = M_2*(V_1 + V_w)',t:['M_1','M_2','V_w'],ch:{'3A':9,'1A':3},lvl:'mx',dep:'M_2',v:{M_1:['M',.5,12,3],V_1:['mL',5,100,3],M_2:['M',.01,10,3],V_w:['mL',5,500,3]},vid:['qwkB_gLdg6s',614]},
- {id:'f2c',name:'°F to °C',f:'T_C = (T_F - 32)*5/9',ch:{'3A':1,'1A':1},lvl:'mx',dep:'T_C',v:{T_C:['°C',-60,250,'dp1'],T_F:['°F',-40,450,'dp1']},neg:['T_C','T_F']},
+ {id:'f2c',name:'°F to °C',f:'T_C = (T_F - 32)/1.8',ch:{'3A':1,'1A':1},lvl:'mx',dep:'T_C',v:{T_C:['°C',-60,250,'dp1'],T_F:['°F',-40,450,'dp1']},neg:['T_C','T_F']},
  {id:'c2f',name:'°C to °F',f:'T_F = 1.8*T_C + 32',ch:{'3A':1,'1A':1},lvl:'mx',dep:'T_F',v:{T_F:['°F',-60,450,'dp1'],T_C:['°C',-40,230,'dp1']},neg:['T_C','T_F']},
  {id:'qrxn',name:'Heat of reaction (calorimetry)',f:'q_rxn = -m*c*ΔT',ch:{'1A':5},lvl:'mx',sf:1,dep:'q_rxn',v:{q_rxn:['J',-1e6,1e6,3],m:['g',20,500,3],c:['J/(g·°C)',[4.184,4.18]],ΔT:['°C',1,30,3]},neg:['q_rxn'],vid:['1xjSCl5hsug',934]},
  {id:'zero',name:'Zero-order integrated rate law',f:'[A] = -k*t + [A]_0',ch:{'1B':12},lvl:'mx',dep:'[A]',v:{'[A]':['M',.01,2,3],k:['M/s',1e-4,.01,3],t:['s',10,500,3],'[A]_0':['M',.5,2,3]},ok:v=>v['[A]']>.05*v['[A]_0']},
@@ -1008,7 +1008,9 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
  const logSf=!tDp&&!q.sf&&q.lvl==='lg'&&dpK.length?Math.max(1,Math.min(...dpK)):3; /* log rule the other way: decimals in pH -> sig figs in [H3O+] */
  const ansTxt=tsp.list?String(Math.round(A)):sfExp?numTxt(A,sfExp).html:dpExp!=null?numTxt(A,'dp'+dpExp).html:numTxt(A,logSf).html;
  SUBS=Wh;const work=rE(expr);SUBS=null;
- cur.plug={logDp,logIn:q.lvl==='lg'&&!tDp&&dpK.length?Math.max(1,Math.min(...dpK)):null,pem,pem2,hasE,seq:tiSeq(expr,WP),keys:tiKeys(expr,WP),expr,W,A,Ar,anyAlt,sfExp,dpExp,dispSf:sfExp||(dpExp==null&&!tsp.list?logSf:null),list:!!tsp.list,ansTxt,tries:0,unit:tsp.u,work,convs};
+ /* density as a conversion factor (Dr. Dan's class way, Ch 1 key: 243.12 g × 1 cm³/10.3 g) */
+ const classWay=q.id==='density'&&TG==='V'?Wh.m+' g × (1 mL / '+Wh.d+' g) = <b>'+ansTxt+' mL</b>':q.id==='density'&&TG==='m'?Wh.V+' mL × ('+Wh.d+' g / 1 mL) = <b>'+ansTxt+' g</b>':'';
+ cur.plug={logDp,logIn:q.lvl==='lg'&&!tDp&&dpK.length?Math.max(1,Math.min(...dpK)):null,pem,pem2,hasE,classWay,seq:tiSeq(expr,WP),keys:tiKeys(expr,WP),expr,W,A,Ar,anyAlt,sfExp,dpExp,dispSf:sfExp||(dpExp==null&&!tsp.list?logSf:null),list:!!tsp.list,ansTxt,tries:0,unit:tsp.u,work,convs};
  const p=$('plug');p.hidden=false;
  p.innerHTML='<h3 id="plugTitle">🧮 Now plug in the numbers</h3><div class="formula"><span class="var-t">'+disp(TG)+'</span> = '+rE(expr)+'</div>'+
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
@@ -1046,7 +1048,7 @@ function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').valu
  if(c.Ar!=null&&near(v,c.Ar,.02)&&!near(c.Ar,A,.02))why={C:'Looks like you used °C. Gas laws and these equations need <b>kelvin</b>: K = °C + 273.15.',mL:'Looks like you used mL. This equation needs <b>liters</b>: divide mL by 1000.',nm:'Looks like you used nm. Convert to <b>meters</b> first: 1 nm = 10⁻⁹ m.',J:'Watch the units: ΔS is in J, but ΔH is in kJ. Convert J → kJ (÷ 1000) first.',gmol:'Use molar mass in <b>kg/mol</b> here (R = 8.314 J/(mol·K) uses kg): divide g/mol by 1000.'}[c.anyAlt];
  else if(c.pem!=null&&near(v,c.pem,.02))why='PEMDAS slip: it looks like you typed a ÷ b × c, which multiplies by the bottom value. Put the whole bottom in '+kb('(')+' '+kb(')')+' or use the '+'the '+kb(FRAC_KEY)+' fraction key.';
  else if(c.pem2!=null&&near(v,c.pem2,.02))why='PEMDAS slip: put '+kb('(')+' '+kb(')')+' around the + or − part so the calculator does it first.';
- else if(c.hasE&&(near(v,A*10,.02)||near(v,A/10,.02)))why='Off by exactly 10. '+kb('EE')+' already means “× 10 to the”, so type 6.02 '+kb('EE')+' 23, not 6.02 × 10 '+kb('EE')+' 23.';
+ else if(c.hasE&&(near(v,A*10,.02)||near(v,A/10,.02)))why='Off by exactly 10. '+kb('EE')+' already means “× 10 to the”, so type 6.022 '+kb('EE')+' 23, not 6.022 × 10 '+kb('EE')+' 23.';
  else if(near(v,1/A,.02))why='Your answer is upside down (the fraction is flipped). Check what goes on top and what goes on the bottom.';
  else if(near(v,-A,.02))why='Close, but check the sign (+ or −).';
  else if(near(v,A*1000,.02)||near(v,A/1000,.02))why='Off by a factor of 1000. Check unit prefixes (mL vs L, J vs kJ).';
@@ -1055,7 +1057,7 @@ function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').valu
  if(c.tries>=2)revealWork(true)}
 function revealWork(giveUp){const c=cur.plug;if(!c)return;const m=$('plugMsg');m.hidden=false;
  const conv=c.convs.length?'<div class="note-small">Convert first: '+c.convs.join('; ')+'</div>':'';
- const w=conv+'<div class="work"><span class="var-t">'+disp(TG)+'</span> = '+c.work+' = <b>'+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'</b></div><div class="note-small" style="margin-top:6px">On a TI-36X Pro:</div>'+c.keys;
+ const w=conv+'<div class="work"><span class="var-t">'+disp(TG)+'</span> = '+c.work+' = <b>'+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'</b></div>'+(c.classWay?'<div class="note-small" style="margin-top:6px">Class way: use the density as a <b>conversion factor</b>: '+c.classWay+'</div>':'')+'<div class="note-small" style="margin-top:6px">On a TI-36X Pro:</div>'+c.keys;
  m.dataset.work=w;
  if(giveUp&&cur.phase==='solved'){if(!c.logged){c.logged=1;ddLog('Plug in',false,3)}m.className='coach info';m.innerHTML='<b>Here is the work.</b> <small>Now try typing the rounded answer to check yourself.</small>'+w;finishProblem(false);setTimeout(()=>{$('ans').focus({preventScroll:true})},50)}
  else m.innerHTML+=w}
@@ -1087,7 +1089,7 @@ function playVid(v,btn){vidCur=v;$('videoList').querySelectorAll('button').forEa
 function sheetTab(t){document.querySelectorAll('#sheetTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));let h='';
  if(t==='const')h='<table class="sheet-table"><tr><th>Constant / conversion</th><th>Value</th></tr>'+[
   ['Gas constant R (gas laws)','0.08206 L·atm/(mol·K)'],['Gas constant R (energy)','8.314 J/(mol·K)'],['Speed of light c','2.998 × 10⁸ m/s'],['Planck’s constant h','6.626 × 10⁻³⁴ J·s'],['Faraday constant F','96,485 C/mol e⁻'],['K<sub>w</sub> at 25 °C','1.0 × 10⁻¹⁴'],['Specific heat of water','4.184 J/(g·°C)'],
-  ['Kelvin','K = °C + 273.15'],['Fahrenheit','°F = 1.8(°C) + 32'],['Volume','1 L = 1000 mL'],['Length','1 nm = 10⁻⁹ m'],['Energy','1 kJ = 1000 J'],['Pressure','1 atm = 760 mmHg = 760 torr']].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table><p class="note-small">Gas laws always use kelvin. Molarity and the ideal gas law use liters.</p>';
+  ['Kelvin','K = °C + 273.15'],['Fahrenheit','°F = 1.8(°C) + 32'],['Celsius','°C = (°F − 32) / 1.8'],['Volume','1 L = 1000 mL'],['Length','1 nm = 10⁻⁹ m'],['Energy','1 kJ = 1000 J'],['Pressure','1 atm = 760 mmHg = 760 torr']].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table><p class="note-small">Gas laws always use kelvin. Molarity and the ideal gas law use liters.</p>';
  else if(t==='undo')h='<p>To get a letter alone, undo whatever is attached to it, doing the <b>same thing to both sides</b>.</p><table class="sheet-table"><tr><th>If a piece is…</th><th>Do this to both sides</th></tr>'+[
   ['multiplying (on top, next to it)','÷ divide by it'],['dividing (on the bottom)','× multiply by it'],['added (+)','− subtract it'],['subtracted (−)','+ add it'],['a minus sign in front','× (−1)'],['inside log( )','10ˣ'],['10 to a power','log'],['inside ln( )','eˣ'],['e to a power','ln'],['on the bottom, with one fraction on each side','1/x flip both sides (shortcut)'],['alone, but on the right','⇄ swap sides']].map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td></tr>').join('')+'</table><p class="note-small">Tip: undo addition and subtraction first, then multiplication and division (PEMDAS in reverse).</p>';
  else if(t==='eqs'){const by={};courseEqs().forEach(q=>{(by[q.ch[S.course]]=by[q.ch[S.course]]||[]).push(q)});TG='';
