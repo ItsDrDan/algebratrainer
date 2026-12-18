@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Isolation Station: Algebra for Chemistry | ItsDrDan</title>
+<meta property="og:title" content="Isolation Station: Algebra for Chemistry | ItsDrDan">
+<meta property="og:description" content="Rearrange chemistry equations step by step, then plug in the numbers. CHEM 3A, 1A, and 1B practice by ItsDrDan.">
+<meta property="og:image" content="https://itsdrdan.github.io/games/assets/games/algebratrainer.webp">
+<meta property="og:image:width" content="192"><meta property="og:image:height" content="192">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Rearrange chemistry equations step by step, then plug in the numbers. CHEM 3A, 1A, and 1B practice by ItsDrDan.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%20role%3D%22img%22%20aria-label%3D%22Isolation%20Station%20logo%3A%20a%20balance%20scale%20with%20a%20smiling%20x%20tile%20alone%20on%20one%20pan%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff6e6%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e7eaff%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient%20id%3D%22tile%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe08a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffc24d%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22116%22%20height%3D%22116%22%20rx%3D%2230%22%20fill%3D%22url%28%23bg%29%22/%3E%0A%3Crect%20x%3D%2256.5%22%20y%3D%2236%22%20width%3D%227%22%20height%3D%2258%22%20rx%3D%223.5%22%20fill%3D%22%236f79db%22/%3E%0A%3Crect%20x%3D%2234%22%20y%3D%2292%22%20width%3D%2252%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%234b57d1%22/%3E%0A%3Crect%20x%3D%2216%22%20y%3D%2233%22%20width%3D%2288%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%234b57d1%22/%3E%0A%3Cg%20stroke%3D%22%238a93d9%22%20stroke-width%3D%221.6%22%3E%3Cpath%20d%3D%22M27%2037%2017%2070M27%2037%2037%2070M93%2037%2083%2070M93%2037%20103%2070%22/%3E%3C/g%3E%0A%3Cpath%20d%3D%22M12%2070h30c-2%209-8%2013-15%2013s-13-4-15-13z%22%20fill%3D%22%23c9cff8%22%20stroke%3D%22%238a93d9%22%20stroke-width%3D%221.4%22/%3E%0A%3Cpath%20d%3D%22M78%2070h30c-2%209-8%2013-15%2013s-13-4-15-13z%22%20fill%3D%22%23c9cff8%22%20stroke%3D%22%238a93d9%22%20stroke-width%3D%221.4%22/%3E%0A%3Ccircle%20cx%3D%2260%22%20cy%3D%2236%22%20r%3D%227%22%20fill%3D%22%23ffd166%22%20stroke%3D%22%23e0a82e%22%20stroke-width%3D%222%22/%3E%0A%3Crect%20x%3D%2215.5%22%20y%3D%2245%22%20width%3D%2223%22%20height%3D%2225%22%20rx%3D%227%22%20fill%3D%22url%28%23tile%29%22%20stroke%3D%22%23d99a1e%22%20stroke-width%3D%222%22/%3E%0A%3Ctext%20x%3D%2227%22%20y%3D%2262%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2CCambria%2Cserif%22%20font-style%3D%22italic%22%20font-weight%3D%22700%22%20font-size%3D%2217%22%20fill%3D%22%237a4b00%22%3Ex%3C/text%3E%0A%3Ccircle%20cx%3D%2221%22%20cy%3D%2264.5%22%20r%3D%221.8%22%20fill%3D%22%23ff9aa2%22%20opacity%3D%22.8%22/%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2264.5%22%20r%3D%221.8%22%20fill%3D%22%23ff9aa2%22%20opacity%3D%22.8%22/%3E%0A%3Crect%20x%3D%2280%22%20y%3D%2258%22%20width%3D%2211%22%20height%3D%2212%22%20rx%3D%223.5%22%20fill%3D%22%23bfe8d4%22%20stroke%3D%22%235fb38c%22%20stroke-width%3D%221.4%22/%3E%0A%3Crect%20x%3D%2292%22%20y%3D%2258%22%20width%3D%2211%22%20height%3D%2212%22%20rx%3D%223.5%22%20fill%3D%22%23f9c9d2%22%20stroke%3D%22%23d98a99%22%20stroke-width%3D%221.4%22/%3E%0A%3Crect%20x%3D%2286%22%20y%3D%2246%22%20width%3D%2211%22%20height%3D%2212%22%20rx%3D%223.5%22%20fill%3D%22%23dcd3fb%22%20stroke%3D%22%239a88e0%22%20stroke-width%3D%221.4%22/%3E%0A%3Cpath%20d%3D%22M44%2046l1.6%203.6%203.6%201.6-3.6%201.6L44%2056.4l-1.6-3.6-3.6-1.6%203.6-1.6z%22%20fill%3D%22%23ffc24d%22/%3E%0A%3Cpath%20d%3D%22M8%2028l1%202.2%202.2%201-2.2%201L8%2034.4l-1-2.2-2.2-1%202.2-1z%22%20fill%3D%22%23a7b0f0%22/%3E%0A%3C/svg%3E">
 <style>
@@ -160,7 +165,7 @@ kbd.k2{background:#e9f0ff;border-color:#9fb4ea;color:#2448a8}
 details.ti{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px}details.ti summary{cursor:pointer;font-weight:700;color:#3d4a73;min-height:32px;display:flex;align-items:center}
 .ti-tip{margin-top:8px;font-size:.92rem;color:#3d4a73;background:#f2f5ff;border-radius:10px;padding:6px 10px}
 /* ---------- practice calculator ---------- */
-.calc-dock{position:fixed;right:16px;bottom:16px;z-index:70;width:340px;max-height:calc(100vh - var(--topbar) - 28px);overflow:auto;border-radius:24px;box-shadow:0 18px 50px #11152b55}
+.calc-dock{position:fixed;right:16px;bottom:16px;z-index:70;width:340px;max-height:calc(100vh - var(--topbar) - 28px);max-height:calc(100dvh - var(--topbar) - 28px);overflow:auto;border-radius:24px;box-shadow:0 18px 50px #11152b55}
 .dock-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;background:#24282f;color:#e8ebf2;padding:8px 10px 0 16px;border-radius:24px 24px 0 0}
 .dock-head b{font-size:.9rem}.dock-head button{border:0;background:#3a3f49;color:#fff;border-radius:10px;width:40px;height:40px;font-size:1rem}
 .calc{background:linear-gradient(180deg,#24282f,#1a1d22);padding:10px 14px 14px;color:#e8ebf2;font-family:var(--font)}
@@ -190,7 +195,7 @@ details.ti{margin-top:10px;border:1px solid var(--line);border-radius:12px;backg
 .calc-foot{display:flex;gap:8px;margin-top:10px}.calc-foot .btn{flex:1;min-height:42px;background:#3a3f49;color:#fff;border-color:#4a505c}
 .calc-help{font-size:.72rem;color:#9aa3b5;margin-top:6px;line-height:1.35}
 @media(min-width:1000px){body.calc-open .wrap{padding-right:370px}}
-@media(max-width:640px){.calc-dock{left:0;right:0;bottom:0;width:auto;max-height:66vh;border-radius:20px 20px 0 0}.dock-head{border-radius:20px 20px 0 0}body.calc-open .wrap{padding-bottom:68vh}.calc .keys button{min-height:40px}}
+@media(max-width:640px){.calc-dock{left:0;right:0;bottom:0;width:auto;max-height:66vh;max-height:66dvh;border-radius:20px 20px 0 0}.dock-head{border-radius:20px 20px 0 0}body.calc-open .wrap{padding-bottom:68vh}.calc .keys button{min-height:40px}}
 /* ---------- progress ---------- */
 .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.section-head h2{margin:0 0 10px;font-size:1.15rem}
 .stat-row{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:9px;margin-bottom:14px}.stat{border-radius:var(--r-sm);padding:10px 12px;background:#f5f6fa}.stat strong{display:block;font-size:1.3rem;line-height:1.2}.stat small{color:var(--muted);font-weight:650;font-size:.76rem}.stat.rank{background:var(--lav)}.stat.rank strong{font-size:1.02rem}
@@ -215,7 +220,7 @@ details.panel>summary{cursor:pointer;list-style:none;display:flex;justify-conten
 .credit{font-size:.86rem;color:var(--muted);text-align:center;max-width:760px;margin:18px auto 0;line-height:1.5}
 
 /* ---------- dialog ---------- */
-dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-height:88vh;box-shadow:0 20px 60px #1f2a4440;color:var(--ink)}dialog::backdrop{background:#1f2a4466}
+dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-height:88vh;max-height:88dvh;box-shadow:0 20px 60px #1f2a4440;color:var(--ink)}dialog::backdrop{background:#1f2a4466}
 .modal-head{position:sticky;top:0;background:#fff;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;z-index:2}
 .modal-body{padding:16px 18px;overflow:auto}
 .close-btn{border:0;background:#f1f2f8;border-radius:10px;width:44px;height:44px;font-size:1.1rem}
@@ -237,6 +242,13 @@ dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(760px,94vw);max-he
 #game .actions{grid-template-columns:1fr 1fr 1fr 1fr}#game .actions[hidden]{display:none}@media(max-width:640px){#game .actions{grid-template-columns:1fr 1fr}}
 #plugCheck[hidden]{display:none}.answer .dd-btn-quiet{min-height:54px}.plug-acts>*{min-height:48px}
 .chip{min-height:44px}.gt-right #skipBtn{flex:none}
+</style>
+<style id="dd-safe-area">/* iPhone notch and home bar (viewport-fit=cover) */
+html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.topbar{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);margin-left:calc(-1*env(safe-area-inset-left));margin-right:calc(-1*env(safe-area-inset-right))}
+.toasts{right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
+/* phone turned sideways (short screen): keep bars from eating the height */
+@media (orientation:landscape) and (max-height:500px){.topbar{position:static}}
 </style>
 </head>
 <body>
