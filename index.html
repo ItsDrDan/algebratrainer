@@ -512,15 +512,26 @@ function roundTo(x,p){p=prec(p);if(p.list)return x;if(p.dp!=null)return +x.toFix
 /* text for a number at a precision: returns {txt (for display, html), plain (E-notation), sf} */
 function numTxt(x,p){p=prec(p);let s;
  if(p.list){s=String(x);return{html:s,plain:s,sf:Infinity}}
- if(p.dp!=null){s=x.toFixed(p.dp);if(/^-?0\.?0*$/.test(s))s=(0).toFixed(p.dp);return{html:s.replace('-','−'),plain:s,sf:countSF(s)}}
- const a=Math.abs(x);
- if(a!==0&&(a<1e-3||a>=1e5||a>=Math.pow(10,p.sf))){const e=x.toExponential(p.sf-1),[m,ex]=e.split('e');const k=+ex;
+ if(p.dp!=null){s=x.toFixed(p.dp);if(/^-?0\.?0*$/.test(s))s=(0).toFixed(p.dp);if(p.dp===0&&/[1-9]\d*0$/.test(s))s+='.';/* good to the ones place: 350. */return{html:s.replace('-','−'),plain:s,sf:countSF(s)}}
+ const a=Math.abs(+x.toPrecision(p.sf));/* after rounding: 99.6 to 2 sig figs is 1.0 × 10² */
+ if(a!==0&&(a<1e-3||a>=1e5||(a>=Math.pow(10,p.sf)&&countSF(String(a))!==p.sf))){/* 140 already shows 2 sig figs; 100 to 2 needs 1.0 × 10² */const e=x.toExponential(p.sf-1),[m,ex]=e.split('e');const k=+ex;
   return{html:m.replace('-','−')+' × 10'+String(k).split('').map(c=>SUP[c]||c).join(''),plain:m+'E'+k,sf:p.sf}}
  s=x.toPrecision(p.sf);if(/e/.test(s)){s=(+s).toString()}
  if(!s.includes('.')&&countSF(s)<p.sf)s+='.'; // 400 to 3 sig figs is written "400."
  return{html:s.replace('-','−'),plain:s,sf:p.sf}}
 function countSF(str){let s=String(str).trim().replace(/^[+-]/,'');const m=s.match(/^([\d.]+)(?:e[+-]?\d+)?$/i);if(!m)return 0;s=m[1];
  const hasDot=s.includes('.');let d=s.replace('.','').replace(/^0+/,'');if(!hasDot)d=d.replace(/0+$/,'');if(!d&&hasDot)return Math.max(1,(s.split('.')[1]||'').length);return Math.max(d.length,hasDot?1:0)}
+/* Sig figs through a mixed expression (Dr. Dan's rule, 2026-12-23): × ÷ keep the fewest sig figs, + − keep the fewest DECIMAL PLACES,
+   nothing is rounded until the end. G: variable -> sig figs (Infinity = exact). Numbers written in a formula are exact, except 0.0592. log and ln: decimal places = sig figs inside. */
+const topDigit=x=>Math.floor(Math.log10(Math.abs(x))+1e-12);
+function sfPlace(x,dp){if(dp===Infinity)return Infinity;const f=Math.pow(10,dp),v=Math.round(Math.abs(x)*(1+1e-12)*f)/f;return v?topDigit(v)+1+dp:0}
+const dpOfSf=(x,n)=>n===Infinity?Infinity:n-1-topDigit(+x.toPrecision(Math.max(1,n)));
+function sigF(f,V,G){if(f.k==='v')return G[f.name];if(f.k==='n')return f.v===.0592?3:Infinity;const n=sigE(f.e,V,G);
+ return f.k==='log'||f.k==='ln'?(n===Infinity?n:sfPlace(evalF(f,V),n)):n}
+function sigT(t,V,G){return Math.min(...[...t.n,...t.d].map(f=>sigF(f,V,G)),Infinity)}
+function sigE(e,V,G){if(e.length===1)return sigT(e[0],V,G);let dp=Infinity;for(const t of e){const n=sigT(t,V,G);if(n<1)return 0;dp=Math.min(dp,dpOfSf(evalE([t],V),n))}return sfPlace(evalE(e,V),dp)}
+const hasSum=e=>e.length>1||e.some(t=>[...t.n,...t.d].some(f=>f.e&&hasSum(f.e)));
+const hasExp=e=>e.some(t=>[...t.n,...t.d].some(f=>f.k==='p10'||f.k==='exp'||(f.e&&hasExp(f.e))));
 /* student input -> {v, sf} or null.  Accepts 3.45E-4, 3.45e-4, 3.45*10^-4, 3.45x10^-4, 3.45×10^-4, commas, unicode minus */
 /* Shared number reading: games/brand/chemparse.v1.js (loaded in <head>). If it did not load, say so instead of marking answers wrong. */
 const CP=window.ChemParse||null;if(!CP)document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.setAttribute('role','alert');b.style.cssText='position:sticky;top:0;z-index:999;background:#fff3cd;border-bottom:2px solid #e0a800;padding:12px 16px;font-weight:700;text-align:center';b.textContent='Part of this game did not load, so answers cannot be checked. Please reload the page.';document.body.prepend(b);});
@@ -996,14 +1007,14 @@ function finishProblem(clean){cur.phase='done';{const pc=$('plugCheck'),wb=$('wo
  $('nextBtn').hidden=false;draw();$('nextBtn').focus({preventScroll:true})}
 
 /* ---------- plug in the numbers ---------- */
-function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
+function buildPlug(tr=0){const q=cur.q,V=makeValues(q);if(!V)return false;
  const known=Object.keys(q.v).filter(v=>v!==TG),D={},W={},Wh={},WP={},givens=[],convs=[];let anyAlt=null;const Raw={};
  for(const k in q.c||{}){W[k]=Raw[k]=q.c[k][0];WP[k]=CONST_KEY[String(q.c[k][0])]||String(q.c[k][0])}
  for(const v of known){const sp=specOf(q,v);let u=sp.u,alt=q.alt&&q.alt[v]&&Math.random()<.5?q.alt[v]:null,val=V[v],dTxt,work,workTxt,sfw;
   const tx=numTxt(val,sp.p);
   let workPlain;
   if(!alt){dTxt=tx.html;work=val;workTxt=tx.html;workPlain=tx.plain;sfw=sp.list?Infinity:tx.sf}
-  else if(alt==='C'){const c=+(val-273.15).toFixed(1);dTxt=c.toFixed(1).replace('-','−');u='°C';workTxt=(c+273.15).toFixed(1);work=+workTxt;workPlain=workTxt;sfw=countSF(workTxt);convs.push(dTxt+' °C + 273.15 = '+workTxt+' K')}
+  else if(alt==='C'){const c=+(val-273.15).toFixed(1);dTxt=c.toFixed(1).replace('-','−');u='°C';work=+(c+273.15).toFixed(2);workTxt=workPlain=work.toFixed(2);const kt=(work*(1+1e-12)).toFixed(1);sfw=countSF(kt);convs.push(dTxt+' °C + 273.15 = '+workTxt+' K (adding keeps the fewest decimal places: '+kt+' K, but round only at the end)')}
   else{const f=alt==='mL'?1000:alt==='nm'?1e9:1000,dv=roundTo(val*f,sp.p),dt=numTxt(dv,sp.p);dTxt=dt.html;work=dv/f;workTxt=numTxt(work,sp.p).html;workPlain=numTxt(work,sp.p).plain;sfw=dt.sf;
    u=alt==='J'?u.replace('kJ','J'):alt==='gmol'?'g/mol':alt;convs.push(dTxt+' '+u+' → '+workTxt+' '+sp.u)}
   if(alt)anyAlt=anyAlt||alt;
@@ -1011,7 +1022,7 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
   givens.push('<span class="given'+(alt?' trap':'')+'">'+disp(v)+' = '+dTxt+(u?' '+esc(u):'')+'</span>')}
  for(const k in q.c||{})Wh[k]=CONST_TXT[String(q.c[k][0])]||String(q.c[k][0]);
  for(const k in q.c||{})givens.push('<span class="given const">'+disp(k)+' = '+(CONST_TXT[String(q.c[k][0])]||q.c[k][0])+(q.c[k][1]?' '+q.c[k][1]:'')+'</span>');
- const expr=st.R,A=evalE(expr,W),Ar=anyAlt?evalE(expr,Raw):null;
+ const expr=st.R,A=evalE(expr,W)*(1+1e-12)/* exact halves round up */,Ar=anyAlt?evalE(expr,Raw):null;
  let pem=null,pem2=null;
  if(expr.length===1&&expr[0].d.length>1){const t=expr[0];let p=t.s;t.n.forEach(f=>p*=evalF(f,W));p/=evalF(t.d[0],W);t.d.slice(1).forEach(f=>p*=evalF(f,W));pem=p}
  if(expr.length===1){const t=expr[0],si=t.n.findIndex(f=>f.k==='sum');if(si>=0&&t.n[si].e.length>1){const S=t.n[si].e,others={s:t.s,n:t.n.filter((f,i)=>i!==si),d:t.d};
@@ -1019,17 +1030,22 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
  const hasE=Object.values(WP).some(x=>/E/.test(String(x)));
  if(!isFinite(A))return false;
  const tsp=specOf(q,TG),cnt=!!tsp.list&&tsp.list.every(Number.isInteger),/* a count (n = 1, 2, 3) rounds to a whole number; a list like 4.18 or 23.8 is a measured value */kn=known.map(v=>D[v]).filter(d=>!d.list);
- const sfExp=q.sf&&kn.length?Math.min(...kn.map(d=>d.sf)):null;
+ /* a sum or difference inside the equation: follow it step by step (× ÷ only, + − only, p-values, and answers from 10ˣ or eˣ keep their rules below) */
+ const G={};for(const v of known)G[v]=D[v].list?Infinity:D[v].sf;for(const k in q.c||{})G[k]=countSF(String(q.c[k][0]));
+ const sumSf=q.lvl!=='as'&&!cnt&&!(q.lvl==='lg'&&prec(tsp.p).dp!=null)&&hasSum(expr)&&!hasExp(expr)?sigE(expr,W,G):null;
+ if(sumSf!=null&&tr<200&&(sumSf<2||(expr.length>1&&topDigit(+A.toPrecision(sumSf-1))>topDigit(A))))return buildPlug(tr+1); /* only 1 sig fig (or zero) left, or 9.996 that rounds up to 10.00: new numbers */
+ const sfExp=q.sf?(sumSf||(kn.length?Math.min(...kn.map(d=>d.sf)):null)):null;
  const lits=(q.f.match(/\d+\.\d+/g)||[]).map(s=>s.split('.')[1].length);
- const tDp=prec(tsp.p).dp!=null||(!!tsp.list&&!cnt&&!q.sf),dpK=kn.filter(d=>d.dp!=null).map(d=>d.dp);
+ const tDp=!sumSf&&(prec(tsp.p).dp!=null||(!!tsp.list&&!cnt&&!q.sf)),dpK=kn.filter(d=>d.dp!=null).map(d=>d.dp);
  const logDp=tDp&&q.lvl==='lg'&&kn.length?Math.min(...kn.map(d=>d.dp!=null?d.dp:d.sf)):null; /* log rule: decimals in pH = sig figs in [H3O+] */
  const dpExp=tDp?(q.lvl==='as'&&kn.length&&dpK.length===kn.length?Math.min(...dpK,...lits):logDp!=null?logDp:prec(tsp.p).dp):null;
- const logSf=!tDp&&!q.sf&&q.lvl==='lg'&&dpK.length?Math.max(1,Math.min(...dpK)):q.lvl!=='lg'&&prec(tsp.p).sf||3; /* log rule the other way: decimals in pH -> sig figs in [H3O+] */
+ if(q.lvl==='as'&&dpExp!=null&&sfPlace(A,dpExp)<2&&tr<200)return buildPlug(tr+1);
+ const logSf=sumSf||(!tDp&&!q.sf&&q.lvl==='lg'&&dpK.length?Math.max(1,Math.min(...dpK)):q.lvl!=='lg'&&prec(tsp.p).sf||3); /* log rule the other way: decimals in pH -> sig figs in [H3O+] */
  const ansTxt=cnt?String(Math.round(A)):sfExp?numTxt(A,sfExp).html:dpExp!=null?numTxt(A,'dp'+dpExp).html:numTxt(A,logSf).html;
  SUBS=Wh;const work=rE(expr);SUBS=null;
  /* density as a conversion factor (Dr. Dan's class way, Ch 1 key: 243.12 g × 1 cm³/10.3 g) */
  const classWay=q.id==='density'&&TG==='V'?Wh.m+' g × (1 mL / '+Wh.d+' g) = <b>'+ansTxt+' mL</b>':q.id==='density'&&TG==='m'?Wh.V+' mL × ('+Wh.d+' g / 1 mL) = <b>'+ansTxt+' g</b>':'';
- cur.plug={logDp,logIn:q.lvl==='lg'&&!tDp&&dpK.length?Math.max(1,Math.min(...dpK)):null,pem,pem2,hasE,classWay,seq:tiSeq(expr,WP),keys:tiKeys(expr,WP),expr,W,A,Ar,anyAlt,sfExp,dpExp,dispSf:sfExp||(dpExp==null&&!cnt?logSf:null),list:cnt,ansTxt,tries:0,unit:tsp.u,work,convs};
+ cur.plug={sumSf,logDp,logIn:q.lvl==='lg'&&!sumSf&&!tDp&&dpK.length?Math.max(1,Math.min(...dpK)):null,pem,pem2,hasE,classWay,seq:tiSeq(expr,WP),keys:tiKeys(expr,WP),expr,W,A,Ar,anyAlt,sfExp,dpExp,dispSf:sfExp||(dpExp==null&&!cnt?logSf:null),list:cnt,ansTxt,tries:0,unit:tsp.u,work,convs};
  const p=$('plug');p.hidden=false;
  p.innerHTML='<h3 id="plugTitle">🧮 Now plug in the numbers</h3><div class="formula"><span class="var-t">'+disp(TG)+'</span> = '+rE(expr)+'</div>'+
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
@@ -1053,10 +1069,12 @@ function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').valu
   m.innerHTML=(v.ok?'<b>✓ That matches!</b> ':'<b>✗ Not quite.</b> ')+'<span class="var-t">'+disp(TG)+'</span> = '+c.ansTxt+(c.unit?' '+esc(c.unit):'')+(c.sfExp&&v.ok&&r.sf!==c.sfExp?' (report '+c.sfExp+' sig figs)':'')+'. <small>Practice check, no XP. Tap <b>Next equation →</b> to keep going.</small>'+(m.dataset.work||'');return}
  c.tries++;const A=c.A;const V=plugVerdict(c,r),ok=V.ok;
  if(ok){let xp=c.tries===1&&!c.watched?10:5,sfNote='';
-  if(V.rounded&&!c.sfExp)sfNote=' <br><small>Good rounding. The full answer is '+c.ansTxt+'.</small>';
+  const SUMRULE='A sum or difference keeps the fewest decimal places, so your data allows <b>'+c.sumSf+'</b> sig figs: <b>'+c.ansTxt+'</b>. You gave '+r.sf+'.';
+  if(c.sumSf&&!c.sfExp){if(r.sf!==c.sumSf)sfNote=' <br><small>'+SUMRULE+'</small>'}
+  else if(V.rounded&&!c.sfExp)sfNote=' <br><small>Good rounding. The full answer is '+c.ansTxt+'.</small>';
   if(c.logDp!=null){const typed=($('ans').value.split('.')[1]||'').replace(/\D.*$/,'').length;sfNote=typed===c.logDp?' Right number of decimals, too ('+c.logDp+')! 🎯':' <br><small>Log rule (sig figs in a concentration = decimal places in a p-value): your data allows <b>'+c.logDp+'</b> decimal place'+(c.logDp===1?'':'s')+', so report <b>'+c.ansTxt+'</b>. You gave '+typed+'.</small>';}
   if(c.logIn!=null&&r.sf!==c.logIn)sfNote=' <br><small>Log rule: <b>'+c.logIn+'</b> decimal place'+(c.logIn===1?'':'s')+' in the p-value means <b>'+c.logIn+'</b> sig fig'+(c.logIn===1?'':'s')+' here: <b>'+c.ansTxt+'</b>. You gave '+r.sf+'.</small>';
-  if(c.sfExp&&!c.list){if(r.sf===c.sfExp){xp+=5;P_.sig++;sfNote=' Right sig figs, too ('+c.sfExp+')! 🎯'}else sfNote=' <br><small>Sig figs: the fewest in your data is <b>'+c.sfExp+'</b>, so report <b>'+c.ansTxt+'</b>. You gave '+r.sf+'.</small>'}
+  if(c.sfExp&&!c.list){if(r.sf===c.sfExp){xp+=5;P_.sig++;sfNote=' Right sig figs, too ('+c.sfExp+')! 🎯'}else if(c.sumSf)sfNote=' <br><small>'+SUMRULE+'</small>';else sfNote=' <br><small>Sig figs: the fewest in your data is <b>'+c.sfExp+'</b>, so report <b>'+c.ansTxt+'</b>. You gave '+r.sf+'.</small>'}
   if(c.tries===1&&!c.watched){P_.plug++;if(c.anyAlt==='C')P_.kelvin++;else if(c.anyAlt)P_.units++}
   if(!c.logged){c.logged=1;ddLog('Plug in',c.tries===1,c.tries===1?0:null)}
   m.className='coach good';exMood('correct');m.innerHTML='<b>✓ Correct!</b> <span class="var-t">'+disp(TG)+'</span> = '+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'. <small>+'+xp+' XP</small>'+sfNote;
@@ -1076,7 +1094,7 @@ function checkPlug(){const c=cur.plug;if(!c)return;const r=readNum($('ans').valu
  if(c.tries>=2)revealWork(true)}
 function revealWork(giveUp){const c=cur.plug;if(!c)return;const m=$('plugMsg');m.hidden=false;
  const conv=c.convs.length?'<div class="note-small">Convert first: '+c.convs.join('; ')+'</div>':'';
- const w=conv+'<div class="work"><span class="var-t">'+disp(TG)+'</span> = '+c.work+' = <b>'+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'</b></div>'+(c.classWay?'<div class="note-small" style="margin-top:6px">Class way: use the density as a <b>conversion factor</b>: '+c.classWay+'</div>':'')+'<div class="note-small" style="margin-top:6px">On a TI-36X Pro:</div>'+c.keys;
+ const w=conv+'<div class="work"><span class="var-t">'+disp(TG)+'</span> = '+c.work+' = <b>'+c.ansTxt+(c.unit?' '+esc(c.unit):'')+'</b></div>'+(c.sumSf?'<div class="note-small" style="margin-top:6px">Sig figs: × and ÷ keep the fewest sig figs, + and − keep the fewest decimal places. That leaves '+c.sumSf+' here. Round once, at the end.</div>':'')+(c.classWay?'<div class="note-small" style="margin-top:6px">Class way: use the density as a <b>conversion factor</b>: '+c.classWay+'</div>':'')+'<div class="note-small" style="margin-top:6px">On a TI-36X Pro:</div>'+c.keys;
  $('plugMethod').innerHTML=methodCard(PLUG_METHOD[cur.q.id]||'meas.plugin');
  m.dataset.work=w;
  if(giveUp&&cur.phase==='solved'){if(!c.logged){c.logged=1;ddLog('Plug in',false,3)}m.className='coach info';m.innerHTML='<b>Here is the work.</b> <small>Now try typing the rounded answer to check yourself.</small>'+w;finishProblem(false);setTimeout(()=>{$('ans').focus({preventScroll:true})},50)}
