@@ -964,7 +964,7 @@ function sE(e){let out=[];e.forEach((t,i)=>{if(t.s<0)out.push(i?'sub':'neg');els
 function tiSeq(expr,vals){KV=vals;return[...sE(expr),'enter']}
 function tiKeys(expr,vals){KV=vals;let h='<div class="keys">'+kE(expr)+' '+kb('enter')+'</div>';
  if(expr.length===1&&expr[0].d.length&&!expr[0].n.some(f=>f.k==='sum')){const t=expr[0],num=t.n.length?t.n.map(kF).join(' '+kb('×')+' '):'<span class="n">1</span>',den=t.d.map(kF).join(' '+kb('×')+' ');
-  h+='<div class="note-small" style="margin-top:4px">Or use the fraction template:</div><div class="keys">'+kb(FRAC_KEY)+' '+num+' '+kb('▼')+' '+den+' '+kb('▶')+' '+kb('enter')+'</div>'}
+  h+='<div class="note-small" style="margin-top:4px">Or use the fraction template:</div><div class="keys">'+(t.s<0?kb('(−)')+' ':'')+kb(FRAC_KEY)+' '+num+' '+kb('▼')+' '+den+' '+kb('▶')+' '+kb('enter')+'</div>'}
  const tips=[];const flat=JSON.stringify(expr);
  if(Object.values(vals).some(v=>/E/.test(String(v))))tips.push(kb('EE')+' means “× 10 to the”. Type 6.626 '+kb('EE')+' '+kb('(−)')+' 34, never × 10 '+kb('EE')+'.');
  if(expr.length===1&&expr[0].d.length>1)tips.push('Put the whole bottom in '+kb('(')+' '+kb(')')+'. Typing a ÷ b × c multiplies by c (PEMDAS).');
@@ -1018,18 +1018,18 @@ function buildPlug(){const q=cur.q,V=makeValues(q);if(!V)return false;
   pem2=evalE([S[0]],W)*t.s+S.slice(1).reduce((acc,u)=>acc+evalE([{s:u.s*others.s,n:[...u.n,...others.n],d:[...u.d,...others.d]}],W),0)}}
  const hasE=Object.values(WP).some(x=>/E/.test(String(x)));
  if(!isFinite(A))return false;
- const tsp=specOf(q,TG),kn=known.map(v=>D[v]).filter(d=>!d.list);
+ const tsp=specOf(q,TG),cnt=!!tsp.list&&tsp.list.every(Number.isInteger),/* a count (n = 1, 2, 3) rounds to a whole number; a list like 4.18 or 23.8 is a measured value */kn=known.map(v=>D[v]).filter(d=>!d.list);
  const sfExp=q.sf&&kn.length?Math.min(...kn.map(d=>d.sf)):null;
  const lits=(q.f.match(/\d+\.\d+/g)||[]).map(s=>s.split('.')[1].length);
- const tDp=prec(tsp.p).dp!=null,dpK=kn.filter(d=>d.dp!=null).map(d=>d.dp);
+ const tDp=prec(tsp.p).dp!=null||(!!tsp.list&&!cnt&&!q.sf),dpK=kn.filter(d=>d.dp!=null).map(d=>d.dp);
  const logDp=tDp&&q.lvl==='lg'&&kn.length?Math.min(...kn.map(d=>d.dp!=null?d.dp:d.sf)):null; /* log rule: decimals in pH = sig figs in [H3O+] */
  const dpExp=tDp?(q.lvl==='as'&&kn.length&&dpK.length===kn.length?Math.min(...dpK,...lits):logDp!=null?logDp:prec(tsp.p).dp):null;
- const logSf=!tDp&&!q.sf&&q.lvl==='lg'&&dpK.length?Math.max(1,Math.min(...dpK)):3; /* log rule the other way: decimals in pH -> sig figs in [H3O+] */
- const ansTxt=tsp.list?String(Math.round(A)):sfExp?numTxt(A,sfExp).html:dpExp!=null?numTxt(A,'dp'+dpExp).html:numTxt(A,logSf).html;
+ const logSf=!tDp&&!q.sf&&q.lvl==='lg'&&dpK.length?Math.max(1,Math.min(...dpK)):q.lvl!=='lg'&&prec(tsp.p).sf||3; /* log rule the other way: decimals in pH -> sig figs in [H3O+] */
+ const ansTxt=cnt?String(Math.round(A)):sfExp?numTxt(A,sfExp).html:dpExp!=null?numTxt(A,'dp'+dpExp).html:numTxt(A,logSf).html;
  SUBS=Wh;const work=rE(expr);SUBS=null;
  /* density as a conversion factor (Dr. Dan's class way, Ch 1 key: 243.12 g × 1 cm³/10.3 g) */
  const classWay=q.id==='density'&&TG==='V'?Wh.m+' g × (1 mL / '+Wh.d+' g) = <b>'+ansTxt+' mL</b>':q.id==='density'&&TG==='m'?Wh.V+' mL × ('+Wh.d+' g / 1 mL) = <b>'+ansTxt+' g</b>':'';
- cur.plug={logDp,logIn:q.lvl==='lg'&&!tDp&&dpK.length?Math.max(1,Math.min(...dpK)):null,pem,pem2,hasE,classWay,seq:tiSeq(expr,WP),keys:tiKeys(expr,WP),expr,W,A,Ar,anyAlt,sfExp,dpExp,dispSf:sfExp||(dpExp==null&&!tsp.list?logSf:null),list:!!tsp.list,ansTxt,tries:0,unit:tsp.u,work,convs};
+ cur.plug={logDp,logIn:q.lvl==='lg'&&!tDp&&dpK.length?Math.max(1,Math.min(...dpK)):null,pem,pem2,hasE,classWay,seq:tiSeq(expr,WP),keys:tiKeys(expr,WP),expr,W,A,Ar,anyAlt,sfExp,dpExp,dispSf:sfExp||(dpExp==null&&!cnt?logSf:null),list:cnt,ansTxt,tries:0,unit:tsp.u,work,convs};
  const p=$('plug');p.hidden=false;
  p.innerHTML='<h3 id="plugTitle">🧮 Now plug in the numbers</h3><div class="formula"><span class="var-t">'+disp(TG)+'</span> = '+rE(expr)+'</div>'+
   '<div class="givens">'+givens.join('')+'</div>'+(anyAlt?'<p class="note-small">⚠️ Check the units. One value may need converting first.</p>':'')+
