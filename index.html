@@ -177,7 +177,7 @@ details.ti{margin-top:10px;border:1px solid var(--line);border-radius:12px;backg
 .scr .herr{color:#7a1020;font-weight:700;font-size:.85rem}
 .scr .cc{display:inline-block;width:2px;height:1.05em;background:#1b2418;vertical-align:middle;animation:blink 1s steps(1) infinite;margin:0 1px}@keyframes blink{50%{opacity:0}}
 .scr .slot{display:inline-block;width:.6em;height:.8em;border:1px dashed #1b241888;vertical-align:middle;margin:0 1px}
-.scr .mf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.92em}.scr .mf>b{height:1.5px;background:#1b2418;align-self:stretch}.scr .mf>span{min-width:.7em;text-align:center;display:inline-flex;align-items:center}
+.scr .rd{display:inline-block;border-top:1.5px solid #1b2418;padding:1px 2px 0;margin-right:2px}.scr .mf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.92em}.scr .mf>b{height:1.5px;background:#1b2418;align-self:stretch}.scr .mf>span{min-width:.7em;text-align:center;display:inline-flex;align-items:center}
 .scr sup{font-size:.7em;line-height:0;vertical-align:.55em;display:inline-flex;align-items:center}.scr .ng{font-size:.75em;vertical-align:.25em}.scr .ee{font-weight:700}
 .calc .keys{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 7px;margin-top:10px}
 .kc{display:flex;flex-direction:column;align-items:stretch}.kc small{font-size:.6rem;line-height:1.1;height:12px;text-align:center;color:#62a8ff;font-weight:700;white-space:nowrap;overflow:hidden}
@@ -565,11 +565,11 @@ function makeValues(q){const C={};for(const k in q.c||{})C[k]=q.c[k][0];
    EE, (−) negation, x², √ (2nd), x⁻¹ (2nd), π, ans, toggle (fraction ↔ decimal). */
 const Calc=(()=>{
 /* ---------- entry model ----------
-   list of tokens: {t:'c',v} char/operator, {t:'f',v:'ln'|'log'|'√'} function with "(",
+   list of tokens: {t:'c',v} char/operator, {t:'f',v:'ln'|'log'} function with "(", {t:'rad',e:[]} square root (▶ leaves it, no ")"),
    {t:'frac',n:[],d:[]}, {t:'pow',e:[]} (superscript on the thing before it), {t:'base',b:'e'|'10',e:[]} */
 let entry=[],frames=[{list:entry,i:0}],hist=[],ans=0,second=false,last=null,lastTok=null,fresh=true,showFrac=false,err=null;
 const top=()=>frames[frames.length-1];
-const slotsOf=t=>t.t==='frac'?['n','d']:t.t==='pow'||t.t==='base'?['e']:[];
+const slotsOf=t=>t.t==='frac'?['n','d']:t.t==='pow'||t.t==='base'||t.t==='rad'?['e']:[];
 function reset(){entry=[];frames=[{list:entry,i:0}];err=null}
 function ins(tok){const f=top();f.list.splice(f.i,0,tok);f.i++;const s=slotsOf(tok);if(s.length)frames.push({list:tok[s[0]],i:0,tok,slot:s[0],at:f.i-1});return tok}
 function exitRight(){if(frames.length<2)return false;const fr=frames.pop();top().i=fr.at+1;return true}
@@ -597,6 +597,7 @@ function lex(list){const out=[];let i=0;
    else if(v==='π')out.push({k:'val',v:Math.PI});else if(v==='ans')out.push({k:'val',v:ans});else throw new CalcErr('SYNTAX')}
   else if(t.t==='f')out.push({k:'fn',v:t.v});
   else if(t.t==='frac'){const n=value(t.n),d=value(t.d);if(d===0)throw new CalcErr('DIVIDE BY 0');out.push({k:'val',v:n/d})}
+  else if(t.t==='rad'){const x=value(t.e);if(x<0)throw new CalcErr('DOMAIN');out.push({k:'val',v:Math.sqrt(x)})}
   else if(t.t==='pow')out.push({k:'powt',v:value(t.e)});
   else if(t.t==='base')out.push({k:'val',v:Math.pow(t.b==='e'?Math.E:10,value(t.e))})}
  return out}
@@ -611,7 +612,7 @@ function parseTokens(T){let i=0;const pk=()=>T[i];
  function prim(){const t=T[i++];if(!t)throw new CalcErr('SYNTAX');
   if(t.k==='val')return t.v;
   if(t.k==='lp'){const v=add();if(pk()&&pk().k==='rp')i++;return v}
-  if(t.k==='fn'){const x=add();if(pk()&&pk().k==='rp')i++;if(t.v==='√'){if(x<0)throw new CalcErr('DOMAIN');return Math.sqrt(x)}if(x<=0)throw new CalcErr('DOMAIN');return t.v==='ln'?Math.log(x):Math.log10(x)}
+  if(t.k==='fn'){const x=add();if(pk()&&pk().k==='rp')i++;if(x<=0)throw new CalcErr('DOMAIN');return t.v==='ln'?Math.log(x):Math.log10(x)}
   throw new CalcErr('SYNTAX')}
  const v=add();if(i<T.length){if(T[i].k==='rp'){throw new CalcErr('SYNTAX')}throw new CalcErr('SYNTAX')}return v}
 function evaluate(list){const v=value(list);if(!isFinite(v)||isNaN(v))throw new CalcErr('OVERFLOW');return v}
@@ -631,6 +632,7 @@ function rList(list,cur){let h='';list.forEach((t,k)=>{if(cur&&cur.list===list&&
 function rTok(t,cur){if(t.t==='c'){const m={'⁻':'<span class="ng">-</span>','E':'<span class="ee">E</span>','²':'<sup>2</sup>','⁻¹':'<sup>-1</sup>','ans':'ans'};return m[t.v]!=null?m[t.v]:esc(t.v)}
  if(t.t==='f')return t.v+'(';
  if(t.t==='frac')return'<span class="mf"><span>'+rList(t.n,cur)+'</span><b></b><span>'+rList(t.d,cur)+'</span></span>';
+ if(t.t==='rad')return'√<span class="rd">'+rList(t.e,cur)+'</span>';
  if(t.t==='pow')return'<sup class="ms">'+rList(t.e,cur)+'</sup>';
  return(t.b==='e'?'e':'10')+'<sup class="ms">'+rList(t.e,cur)+'</sup>'}
 function rFrac(f){return'<span class="mf"><span>'+(f[0]<0?'⁻':'')+Math.abs(f[0])+'</span><b></b><span>'+f[1]+'</span></span>'}
@@ -652,7 +654,7 @@ function press(k){
  else if(k==='neg'){if(s2)ins({t:'c',v:'ans'});else ins({t:'c',v:'⁻'})}
  else if(k==='ee')ins({t:'c',v:'E'});
  else if(k==='pi')ins({t:'c',v:'π'});
- else if(k==='sq'){if(s2)lastTok=ins({t:'f',v:'√'});else ins({t:'c',v:'²'})}
+ else if(k==='sq'){if(s2)ins({t:'rad',e:[]});else ins({t:'c',v:'²'})}
  else if(k==='pow'){if(s2)ins({t:'c',v:'⁻¹'});else{const fr=top();if(fr.tok&&fr.tok.t==='pow'){if(!fr.tok.e.length){frames.pop();const pf=top();pf.list.splice(fr.at,1);pf.i=fr.at}else exitRight()}else ins({t:'pow',e:[]})}}
  else if(k==='lnlog'){const f=top();if(prevLast==='lnlog'&&lastTok&&f.list[f.i-1]===lastTok&&lastTok.t==='f'){lastTok.v=lastTok.v==='ln'?'log':'ln'}else lastTok=ins({t:'f',v:'ln'})}
  else if(k==='expk'){const f=top();if(prevLast==='expk'&&lastTok&&f.tok===lastTok&&!lastTok.e.length){lastTok.b=lastTok.b==='e'?'10':'e'}else lastTok=ins({t:'base',b:'e',e:[]})}
@@ -955,7 +957,7 @@ function kNum(p){p=String(p).replace(/−/g,'-');let neg=p[0]==='-';if(neg)p=p.s
 let KV={};
 function kF(f){if(f.k==='v')return kNum(KV[f.name]);if(f.k==='n')return'<span class="n">'+f.t+'</span>';
  if(f.k==='pw2'){const e=f.e,s=e.length===1&&e[0].n.length===1&&!e[0].d.length&&e[0].s>0;return(s?kF(e[0].n[0]):kb('(')+' '+kE(e)+' '+kb(')'))+' '+kb('x²')}
- if(f.k==='rt')return kb('2nd','k2')+' '+kb('√')+' '+kE(f.e)+' '+kb(')');
+ if(f.k==='rt')return kb('2nd','k2')+' '+kb('√')+' '+kE(f.e)+' '+kb('▶');
  if(f.k==='sum')return kb('(')+' '+kE(f.e)+' '+kb(')');if(f.k==='log'||f.k==='ln')return kb(f.k)+' '+kE(f.e)+' '+kb(')');
  return kb(f.k==='p10'?'10ˣ':'eˣ')+' '+kE(f.e)+' '+kb('▶')}
 function kT(t){const num=t.n.length?t.n.map(kF).join(' '+kb('×')+' '):'<span class="n">1</span>';if(!t.d.length)return num;
@@ -966,7 +968,7 @@ function sNum(p){p=String(p).replace(/−/g,'-');const out=[];if(p[0]==='-'){out
  for(const ch of m)out.push(ch==='.'?'dot':ch);if(ex!=null){out.push('ee');let x=ex;if(x[0]==='-'){out.push('neg');x=x.slice(1)}for(const ch of x.replace('+',''))out.push(ch)}return out}
 function sF(f){if(f.k==='v')return sNum(KV[f.name]);if(f.k==='n')return sNum(f.t);
  if(f.k==='pw2'){const e=f.e,s=e.length===1&&e[0].n.length===1&&!e[0].d.length&&e[0].s>0;return[...(s?sF(e[0].n[0]):['lp',...sE(e),'rp']),'sq']}
- if(f.k==='rt')return['second','sq',...sE(f.e),'rp'];if(f.k==='sum')return['lp',...sE(f.e),'rp'];
+ if(f.k==='rt')return['second','sq',...sE(f.e),'right'];if(f.k==='sum')return['lp',...sE(f.e),'rp'];
  if(f.k==='log')return['lnlog','lnlog',...sE(f.e),'rp'];if(f.k==='ln')return['lnlog',...sE(f.e),'rp'];
  if(f.k==='p10')return['expk','expk',...sE(f.e),'right'];return['expk',...sE(f.e),'right']}
 function sT(t){const num=t.n.length?t.n.map(sF).reduce((a,b)=>[...a,'mul',...b]):['1'];if(!t.d.length)return num;
@@ -982,7 +984,7 @@ function tiKeys(expr,vals){KV=vals;let h='<div class="keys">'+kE(expr)+' '+kb('e
  if(/"k":"sum"/.test(flat))tips.push('Keep the '+kb('(')+' '+kb(')')+' around the + or − part so it is done first.');
  if(/"k":"(log|ln)"/.test(flat))tips.push('The log/ln key is multi-tap: press it again until the screen shows the one you want, then close with '+kb(')')+'.');
  if(/"k":"(p10|exp)"/.test(flat))tips.push('The eˣ/10ˣ key is multi-tap: once for eˣ, twice for 10ˣ. Press '+kb('▶')+' to leave the exponent.');
- if(/"k":"rt"/.test(flat))tips.push('Square root: '+kb('2nd','k2')+' '+kb('√')+' (above '+kb('x²')+'), type everything under the root, then close with '+kb(')')+'.');
+ if(/"k":"rt"/.test(flat))tips.push('Square root: '+kb('2nd','k2')+' '+kb('√')+' (above '+kb('x²')+'), type everything under the root, then press '+kb('▶')+' to leave the root.');
  if(/"k":"pw2"/.test(flat))tips.push('Square: put a whole expression in '+kb('(')+' '+kb(')')+' before pressing '+kb('x²')+'.');
  if(Object.values(vals).some(v=>String(v).startsWith('-')))tips.push('For a negative number use '+kb('(−)')+', not the minus key.');
  return h+tips.map(s=>'<div class="ti-tip">'+s+'</div>').join('')}
